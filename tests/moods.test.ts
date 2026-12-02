@@ -14,6 +14,7 @@ const start = async ($: Args[0], on: Args[1]) => {
   on('fs.list', () => ({ value: [] }))
   on('process.hookEnv', () => ({ value: { CLAUDE_PLUGIN_DATA: '/data/thinking-sprite' } }))
   on('process.run', () => ({ value: { exitCode: 1, stdout: '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }))
+  on('store.get', () => ({ value: undefined }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
 }

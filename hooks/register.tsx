@@ -1,6 +1,8 @@
 import type { FsEntry, Register } from 'claude-code'
 
 const KEY = 'sprite'
+// Whether /sprite hid the sprite, kept across sessions.
+const HIDDEN_KEY = 'isHidden'
 const FRAME_MS = 350
 const LINE_MS = 4000
 // The columns follow from the frames' aspect ratio, see columnsFor.
@@ -143,6 +145,7 @@ export const register: Register = on => {
       description: 'Write new speech bubble lines in a tone you describe',
       argumentHint: '<tone>',
     })
+    isHidden = (await $.store.get(HIDDEN_KEY)) === true
     // Kept across plugin updates, unlike $.plugin.root.
     let env: Record<string, string> = {}
     let reason = 'Claude Code sets no CLAUDE_PLUGIN_DATA'
@@ -243,6 +246,7 @@ export const register: Register = on => {
       return { text: `No frames in ${data}/frames: add numbered PNGs there or run /sprite-gif <path to gif>.` }
     }
     isHidden = !isHidden
+    await $.store.set(HIDDEN_KEY, isHidden)
     $.ui.invalidate('ui.render')
 
     return { text: isHidden ? 'Sprite hidden.' : 'Sprite shown.' }
