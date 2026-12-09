@@ -31,6 +31,22 @@ const DEFAULT_MOODS: Mood[] = [
   { after: 120_000, lines: ['(╯°□°)╯ Still going…', 'You owe me for this.', 'Never. Ending. Turn.'] },
 ]
 
+// What the bubble says for one line's time after a shell command ends.
+const REACTIONS = {
+  failed: ['Baka, it broke!', "Hmph. That's not my fault.", 'W-what did you do?!'],
+  passed: ['Hmph, obviously.', 'All green. Told you.', "Don't get used to it."],
+}
+
+// A test run, by the runners and package managers that start one.
+const TEST_COMMAND =
+  /\b(?:(?:npm|pnpm|yarn|bun|deno|go|cargo|dotnet|mix|make|gradle|mvn|claude plugin)(?: run)? test|pytest|jest|vitest|rspec|phpunit|ctest)\b/
+
+// The lines for a shell command that ended, or none when it is not worth a word.
+export const reactionLines = (command: string, isError: boolean) =>
+  isError ? REACTIONS.failed : TEST_COMMAND.test(command) ? REACTIONS.passed : undefined
+
+const pick = (lines: string[]) => lines[Math.floor(Math.random() * lines.length)]!
+
 type Frame = { file: string; generation: number }
 
 const isMoods = (value: unknown): value is Mood[] =>
@@ -118,12 +134,16 @@ export const register: Register = on => {
   let startedAt = 0
   let line = 0
   let lastLineAt = 0
+  let reaction: { text: string; until: number } | undefined
   const source = () => {
     const { file, generation } = frames[frame % frames.length] as Frame
 
     return { file, generation, format: 'png' as const }
   }
   const say = (now: number) => {
+    if (reaction !== undefined && now < reaction.until) {
+      return reaction.text
+    }
     const elapsed = now - startedAt
     const mood = [...moods].reverse().find(one => elapsed >= one.after) ?? moods[0]!
 
@@ -234,8 +254,23 @@ export const register: Register = on => {
     startedAt = await $.clock.now()
     lastLineAt = startedAt
     line = Math.floor(Math.random() * 3)
+    reaction = undefined
 
     return next(e)
+  })
+
+  on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
+    const ran = await next(e)
+    // A refused call never ran, so there is nothing to react to.
+    const lines = ran.deny === undefined ? reactionLines(e.command, ran.isError === true) : undefined
+    if (lines !== undefined && !isHidden) {
+      const now = await $.clock.now()
+      reaction = { text: pick(lines), until: now + LINE_MS }
+      lastLineAt = now
+      $.ui.invalidate('ui.render')
+    }
+
+    return ran
   })
 
   on('command.run', { command: 'sprite' }, async $ => {
