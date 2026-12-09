@@ -74,6 +74,10 @@ The file is read when a session starts. Without it, or when it is not valid, the
 
 To have new lines written for you, run `/sprite-moods <tone>`, for example `/sprite-moods grumpy pirate`. It asks Claude Haiku for four moods of three lines each, writes them to `moods.json` (replacing what is there) and uses them right away. The request counts toward the session's cost like any other.
 
+## Reactions to shell commands
+
+When a shell command Claude runs fails, the bubble says so for 4 seconds ("Baka, it broke!"). When a test run passes, it gloats instead ("Hmph, obviously."). A test run is a command such as `npm test`, `go test`, `cargo test`, `pytest` or `claude plugin test`, as matched by `TEST_COMMAND` in `hooks/register.tsx`. Other commands that succeed leave the bubble alone. The lines are in `REACTIONS` in the same file; `moods.json` does not change them.
+
 ## Turning a GIF into frames
 
 `/sprite-gif <path to gif>` does steps 2 and 3 below in one go: it crops the GIF to the figure, scales it to 200 pixels high, replaces the frames in the data folder and shows them right away. It needs `magick` on the `PATH`. The cropping works for a dark or transparent background. For a light background or another frame delay, use the steps below.
